@@ -136,20 +136,20 @@ function renderStatus() {
 
 /* ---------- Leaflet (키 없이 즉시 동작) ---------- */
 function initLeaflet() {
-  map = L.map("map", { preferCanvas: true, zoomControl: false })   // 캔버스 렌더 (패닝 성능)
+  map = L.map("map", { preferCanvas: true, zoomControl: false, maxZoom: 21 })   // 캔버스 렌더 (패닝 성능)
     .setView([cfg.site_center.lat, cfg.site_center.lng], 15);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
   L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
   const sat = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Esri World Imagery", maxZoom: 19 }).addTo(map);
+    { attribution: "Esri World Imagery", maxNativeZoom: 18, maxZoom: 21 }).addTo(map);
   const base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { attribution: "&copy; OpenStreetMap", maxZoom: 19 });
+    { attribution: "&copy; OpenStreetMap", maxNativeZoom: 19, maxZoom: 21 });
   const light = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19, subdomains: "abcd" });
+    { attribution: "&copy; OpenStreetMap &copy; CARTO", maxNativeZoom: 19, maxZoom: 21, subdomains: "abcd" });
   const labels = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 19, opacity: 0.9 }).addTo(map);
+    { maxNativeZoom: 18, maxZoom: 21, opacity: 0.9 }).addTo(map);
   leafletBase = { sat, base, light, labels };
   relabelLeafletControl();
 }
@@ -411,8 +411,13 @@ function drawHighlights(features) {
     const b = new kakao.maps.LatLngBounds();
     pts.forEach(c => b.extend(new kakao.maps.LatLng(c[1], c[0])));
     map.setBounds(b, 80, 80, 80, 80);
+  } else if (pts.length === 1 || pts.every(c => c[0] === pts[0][0] && c[1] === pts[0][1])) {
+    const ll = [pts[0][1], pts[0][0]];
+    const z = Math.min(18, Math.max(map.getZoom(), 17));
+    if (map.getZoom() === z) map.panTo(ll, { animate: true });
+    else map.setView(ll, z, { animate: true });
   } else {
-    map.fitBounds(pts.map(c => [c[1], c[0]]), { padding: [60, 60] });
+    map.fitBounds(pts.map(c => [c[1], c[0]]), { padding: [60, 60], maxZoom: 18 });
   }
 }
 
