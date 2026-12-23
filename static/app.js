@@ -2,22 +2,23 @@
  * 지도: KAKAO_JS_KEY 있으면 카카오맵(지도/스카이뷰 전환), 없으면 Leaflet+OSM/위성
  * 점 객체는 클릭 가능한 오버레이로 렌더, 질의 결과는 지도 하이라이트 */
 
+/* 위성지도 위에서 잘 보이도록 밝은 색 + 흰 테두리 */
 const STYLE = {
   pipes: f => ({
-    color: { "자연유하추정": "#1f77b4", "압송추정": "#d62728" }[f.properties.kind] || "#888",
-    weight: 2.2,
+    color: { "자연유하추정": "#38bdf8", "압송추정": "#fb923c" }[f.properties.kind] || "#cbd5e1",
+    weight: 2.6, opacity: 0.95,
   }),
-  manholes: { radius: 3, color: "#333", fillColor: "#ffb300", fillOpacity: 0.9, weight: 1 },
-  pumpstations: { radius: 8, color: "#1b5e20", fillColor: "#4caf50", fillOpacity: 0.95, weight: 2 },
-  equipment: { radius: 5, color: "#4a148c", fillColor: "#ab47bc", fillOpacity: 0.9, weight: 1 },
+  manholes: { radius: 3.5, color: "#ffffff", fillColor: "#facc15", fillOpacity: 1, weight: 1 },
+  pumpstations: { radius: 9, color: "#ffffff", fillColor: "#22c55e", fillOpacity: 1, weight: 2.5 },
+  equipment: { radius: 5.5, color: "#ffffff", fillColor: "#d946ef", fillOpacity: 1, weight: 1.5 },
   facility: f => f.properties.geom === "polygon"
-    ? { color: "#e65100", fillColor: "#ffcc80", fillOpacity: 0.45, weight: 1 }
+    ? { color: "#fbbf24", fillColor: "#fbbf24", fillOpacity: 0.22, weight: 1.5 }
     : f.properties.geom === "label"
-    ? { radius: 4, color: "#37474f", fillColor: "#eceff1", fillOpacity: 0.95, weight: 1.5 }
-    : { color: "#8d6e63", weight: 1 },
-  plansheets: { color: "#00695c", fillColor: "#26a69a", fillOpacity: 0.10, weight: 1.5 },
+    ? { radius: 4, color: "#0f172a", fillColor: "#f8fafc", fillOpacity: 0.95, weight: 1.5 }
+    : { color: "#fde68a", weight: 1, opacity: 0.8 },
+  plansheets: { color: "#2dd4bf", fillColor: "#2dd4bf", fillOpacity: 0.12, weight: 2 },
 };
-const SWATCH = { pipes: "#1f77b4", manholes: "#ffb300", pumpstations: "#4caf50", facility: "#ffcc80", equipment: "#ab47bc", plansheets: "#26a69a" };
+const SWATCH = { pipes: "#38bdf8", manholes: "#facc15", pumpstations: "#22c55e", facility: "#fbbf24", equipment: "#d946ef", plansheets: "#2dd4bf" };
 const DOT_PX = { manholes: 7, pumpstations: 14, equipment: 11 };  // 카카오 점 크기(px)
 
 let map, cfg, kakaoMode = false;
@@ -59,6 +60,70 @@ async function init() {
     if (ly.default) toggleLayer(ly, true);
   }
   document.getElementById("chat-form").addEventListener("submit", onAsk);
+  const bi = document.getElementById("btn-interior");
+  if (bi) bi.addEventListener("click", () => openBuildingModal());
+  renderStats();
+  addPlantBadge();
+  renderLegend();
+}
+
+/* ---------- 상단 통계 (그래프 규모) ---------- */
+const _counts = {};
+async function renderStats() {
+  const box = document.getElementById("tb-stats");
+  if (!box || !cfg) return;
+  try {
+    for (const [k, f] of [["eq", "equipment.geojson"], ["pipes", "pipes.geojson"], ["mh", "manholes.geojson"]])
+      if (_counts[k] == null) _counts[k] = (await loadGeojson(f)).features.length;
+  } catch (e) {}
+  const items = [
+    [cfg.triples, T("stat.triples"), "#2563eb"],
+    [_counts.eq, T("stat.eq"), "#c026d3"],
+    [_counts.pipes, T("stat.pipes"), "#0284c7"],
+    [_counts.mh, T("stat.mh"), "#ca8a04"],
+    [cfg.drawings, T("stat.dwg"), "#0f766e"],
+  ].filter(i => i[0] != null);
+  box.innerHTML = items.map(([n, l, c]) =>
+    `<div class="tb-stat"><b style="color:${c}">${Number(n).toLocaleString()}</b><span>${l}</span></div>`).join("");
+}
+
+/* ---------- 지도 위 설비동 배지: 클릭 한 번으로 내부 상세 ---------- */
+let plantBadge = null;
+async function addPlantBadge() {
+  const c = await equipCentroid();
+  if (!c || !map) return;
+  const el = document.createElement("button");
+  el.type = "button"; el.className = "plant-badge";
+  el.innerHTML = `<span class="pb-pulse"></span><span class="pb-text"></span>`;
+  el.querySelector(".pb-text").textContent = T("btn.insideBadge");
+  el.addEventListener("click", ev => { ev.stopPropagation(); openBuildingModal(); });
+  if (kakaoMode) {
+    plantBadge = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(c[1], c[0]),
+      content: el, yAnchor: 1.6, zIndex: 40 });
+    plantBadge.setMap(map);
+  } else {
+    plantBadge = L.marker([c[1], c[0]], {
+      icon: L.divIcon({ className: "plant-badge-icon", html: el, iconSize: null, iconAnchor: [0, 46] }),
+      zIndexOffset: 1000, keyboard: false }).addTo(map);
+  }
+  plantBadge._el = el;
+}
+
+/* ---------- 지도 범례 (켜진 레이어만) ---------- */
+let legendCtl = null;
+function renderLegend() {
+  if (kakaoMode || !map) return;
+  if (!legendCtl) {
+    legendCtl = L.control({ position: "bottomright" });
+    legendCtl.onAdd = () => { const d = L.DomUtil.create("div", "map-legend"); return d; };
+    legendCtl.addTo(map);
+  }
+  const d = legendCtl.getContainer();
+  const rows = [
+    ["line", "#38bdf8", T("lg.gravity")], ["line", "#fb923c", T("lg.force")],
+    ["dot", "#d946ef", T("lg.eq")], ["dot", "#22c55e", T("lg.ps")], ["area", "#fbbf24", T("lg.plant")],
+  ];
+  d.innerHTML = rows.map(([k, c, l]) => `<div><i class="lg-${k}" style="--c:${c}"></i>${l}</div>`).join("");
 }
 
 function renderStatus() {
@@ -71,22 +136,30 @@ function renderStatus() {
 
 /* ---------- Leaflet (키 없이 즉시 동작) ---------- */
 function initLeaflet() {
-  map = L.map("map", { preferCanvas: true })   // 1,800+ 피처 → 캔버스 렌더 (패닝 성능)
+  map = L.map("map", { preferCanvas: true, zoomControl: false })   // 캔버스 렌더 (패닝 성능)
     .setView([cfg.site_center.lat, cfg.site_center.lng], 15);
-  const base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(map);
+  L.control.zoom({ position: "bottomleft" }).addTo(map);
+  L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
   const sat = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Esri World Imagery", maxZoom: 19 });
-  leafletBase = { base, sat };
-  leafletCtl = L.control.layers({ [T("map.base")]: base, [T("map.sat")]: sat }, null,
-    { position: "topright" }).addTo(map);
+    { attribution: "Esri World Imagery", maxZoom: 19 }).addTo(map);
+  const base = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "&copy; OpenStreetMap", maxZoom: 19 });
+  const light = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19, subdomains: "abcd" });
+  const labels = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, opacity: 0.9 }).addTo(map);
+  leafletBase = { sat, base, light, labels };
+  relabelLeafletControl();
 }
 let leafletBase = null, leafletCtl = null;
 function relabelLeafletControl() {
-  if (!leafletCtl || !leafletBase) return;
-  map.removeControl(leafletCtl);
-  leafletCtl = L.control.layers({ [T("map.base")]: leafletBase.base, [T("map.sat")]: leafletBase.sat }, null,
+  if (!leafletBase) return;
+  if (leafletCtl) map.removeControl(leafletCtl);
+  leafletCtl = L.control.layers(
+    { [T("map.sat")]: leafletBase.sat, [T("map.base")]: leafletBase.base, [T("map.light")]: leafletBase.light },
+    { [T("map.labels")]: leafletBase.labels },
     { position: "topright" }).addTo(map);
 }
 
@@ -751,15 +824,17 @@ function bdRenderList() {
 }
 
 /* 중앙 뷰 — plan(배치도) / flow(계통도) */
+/* 동시에 여러 번 호출돼도(열기+선택 등) 마지막 호출만 그리도록 순번 가드 — 도면 중복 표시 방지 */
 async function bdRenderView() {
+  const seq = bd.renderSeq = (bd.renderSeq || 0) + 1;
   const host = document.getElementById("bd-view");
   host.innerHTML = "";
-  if (bd.tab === "plan") await bdRenderPlan(host);
+  if (bd.tab === "plan") await bdRenderPlan(host, seq);
   else bdRenderFlow(host);
 }
 
 /* 배치도: 실 DXF-SVG(열람) / 약식 평면(마커 인터랙션) 서브 토글 */
-async function bdRenderPlan(host) {
+async function bdRenderPlan(host, seq) {
   const sheetId = bd.floor.replace("DXF:", "");
   if (!(sheetId in bd.realSvg)) {
     try {
@@ -770,6 +845,8 @@ async function bdRenderPlan(host) {
         ? { url: `/static/drawings/${sheetId}.svg`, calib: await calR.json() } : null;
     } catch (e) { bd.realSvg[sheetId] = null; }
   }
+  if (seq && seq !== bd.renderSeq) return;      // 더 최근 렌더가 시작됨 → 이 렌더는 버림
+  host.innerHTML = "";
   const real = bd.realSvg[sheetId];
   if (!bd.planMode) bd.planMode = real ? "real" : "schem";
   if (!real) bd.planMode = "schem";
@@ -785,9 +862,11 @@ async function bdRenderPlan(host) {
       b.onclick = () => { bd.planMode = mode; bdRenderView(); };
       return b;
     };
-    bar.append(mk("real", T("bd.real")), mk("schem", T("bd.schem")), Object.assign(
-      document.createElement("span"),
-      { textContent: " " + (bd.planMode === "real" ? T("bd.realHint") : T("bd.schemHint")) }));
+    const seg = document.createElement("span"); seg.className = "bd-seg";
+    seg.append(mk("real", T("bd.real")), mk("schem", T("bd.schem")));
+    const hint = T(bd.planMode === "real" ? "bd.realHint" : "bd.schemHint");
+    bar.append(seg, Object.assign(document.createElement("span"),
+      { textContent: hint, title: hint, className: "bd-hint" }));
   if (bd.planMode === "real") {
     const inv = document.createElement("button");
     inv.className = "bd-chip" + (bd.lightMode ? " on" : "");
@@ -808,28 +887,66 @@ async function bdRenderPlan(host) {
 }
 
 /* ---- 공용 팬줌: 휠=커서 중심 확대/축소, 좌드래그=패닝 ---- */
-function bdPanZoom(host, content, key) {
+function bdPanZoom(host, content, key, opts = {}) {
   const vp = document.createElement("div");
-  vp.className = "bd-vp";
+  vp.className = "bd-vp" + (opts.dark ? " dark" : "");
   const inner = document.createElement("div");
   inner.className = "bd-vp-inner";
   inner.appendChild(content);
   vp.appendChild(inner);
   host.appendChild(vp);
   if (!bd.vpStates) bd.vpStates = {};
-  const st = (key && bd.vpStates[key]) || { s: 1, tx: 0, ty: 0 };
-  let s = st.s, tx = st.tx, ty = st.ty;
+  const saved = key && bd.vpStates[key];
+  let s = saved ? saved.s : 1, tx = saved ? saved.tx : 0, ty = saved ? saved.ty : 0;
   const apply = () => {
     inner.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
     if (key) bd.vpStates[key] = { s, tx, ty };   // 재렌더 후에도 확대·위치 유지
   };
-  apply();
+  /* 화면 맞춤: 도면 전체가 패널 안에 들어오도록 축소·가운데 정렬 */
+  const fit = () => {
+    const W = vp.clientWidth, H = vp.clientHeight;
+    const cw = content.offsetWidth, ch = content.offsetHeight;
+    if (!W || !H || !cw || !ch) return false;
+    // opts.focus = [x0,y0,x1,y1] (0~1): 도면 전체 대신 이 영역(예: 건물·장비 범위)에 맞춤
+    const [fx0, fy0, fx1, fy1] = opts.focus || [0, 0, 1, 1];
+    const rw = (fx1 - fx0) * cw, rh = (fy1 - fy0) * ch;
+    s = Math.min(W / rw, H / rh) * 0.94;
+    tx = (W - rw * s) / 2 - fx0 * cw * s; ty = (H - rh * s) / 2 - fy0 * ch * s;
+    vp.pending = false; inner.style.visibility = "";
+    apply(); return true;
+  };
+  vp.fit = fit;
+  vp.pending = !saved;
+  if (saved) apply();
+  else {
+    inner.style.visibility = "hidden";      // 맞춤 전 깜빡임 방지
+    const tryFit = (n = 0) => {
+      if (fit() || n > 200) { inner.style.visibility = ""; return; }
+      setTimeout(() => tryFit(n + 1), 50);
+    };
+    requestAnimationFrame(() => tryFit());
+  }
+  const zoomAt = (k, mx = vp.clientWidth / 2, my = vp.clientHeight / 2) => {
+    const ns = Math.min(12, Math.max(0.05, s * k));
+    tx = mx - (mx - tx) * (ns / s); ty = my - (my - ty) * (ns / s); s = ns; apply();
+  };
+  const tools = document.createElement("div");
+  tools.className = "bd-vp-tools";
+  [["+", () => zoomAt(1.3), "zoom in"], ["−", () => zoomAt(1 / 1.3), "zoom out"], ["⤢", fit, T("bd.fit")]]
+    .forEach(([t, fn, title]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = t; b.title = title; b.setAttribute("aria-label", title);
+      b.addEventListener("mousedown", e => e.stopPropagation());
+      b.addEventListener("click", e => { e.stopPropagation(); fn(); });
+      tools.appendChild(b);
+    });
+  vp.appendChild(tools);
   vp.addEventListener("wheel", e => {
     e.preventDefault();
     const r = vp.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     const k = e.deltaY < 0 ? 1.2 : 1 / 1.2;
-    const ns = Math.min(12, Math.max(0.2, s * k));
+    const ns = Math.min(12, Math.max(0.05, s * k));
     tx = mx - (mx - tx) * (ns / s);
     ty = my - (my - ty) * (ns / s);
     s = ns; apply();
@@ -1064,11 +1181,18 @@ function bdRenderReal(host, real, sheetId) {
     }
   });
 
-  img.onload = () => {
-    const vpw = host.clientWidth || 800;
-    wrap.style.width = vpw + "px";   // 화면 폭 기준 맞춤 → 팬줌으로 확대
-  };
-  bdPanZoom(host, wrap, `real-${sheetId}`);
+  wrap.style.width = "1800px";          // 고정 기준폭 → 화면 맞춤(fit)으로 패널에 꽉 차게
+  // 첫 화면은 장비가 놓인 건물 범위로 확대 (도면 여백 제외)
+  const ps = bdAssets().map(pct).filter(Boolean);
+  let focus = null;
+  if (ps.length > 2) {
+    const xs = ps.map(p => p[0] / 100), ys = ps.map(p => p[1] / 100);
+    const pad = 0.06;
+    focus = [Math.max(0, Math.min(...xs) - pad), Math.max(0, Math.min(...ys) - pad * 2),
+             Math.min(1, Math.max(...xs) + pad), Math.min(1, Math.max(...ys) + pad * 2)];
+  }
+  const vp = bdPanZoom(host, wrap, `real-${sheetId}`, { dark: !bd.lightMode, focus });
+  img.addEventListener("load", () => { if (vp.pending) vp.fit(); });
 }
 
 /* 계통도 탭: [흐름그래프] + 실도면 시트 칩(M-006~011) */
@@ -1103,7 +1227,7 @@ function bdRenderFlow(host) {
         { className: "bd-empty", textContent: T("bd.noSvg", { s: bd.flowSheet }) }));
       wrap.remove();
     };
-    img.onload = () => { wrap.style.width = (host.clientWidth || 800) + "px"; };
+    wrap.style.width = "1800px";
     wrap.appendChild(img);
     bdSheetTagOverlay(wrap, bd.flowSheet);   // 태그 마커 (클릭=선택, 전후관계 표시)
     const inv = document.createElement("button");
@@ -1112,11 +1236,12 @@ function bdRenderFlow(host) {
     inv.onclick = () => { bd.lightMode = !bd.lightMode; bdRenderView(); };
     bar.appendChild(inv);
     bar.appendChild(Object.assign(document.createElement("span"),
-      { textContent: ` ${T("bd.panHint")} · `, className: "bd-hint" }));
+      { textContent: T("bd.panHint"), className: "bd-hint" }));
     const a = Object.assign(document.createElement("a"),
       { href: url, target: "_blank", textContent: T("bd.origTab") });
     bar.appendChild(a);
-    bdPanZoom(host, wrap, `sheet-${bd.flowSheet}`);
+    const vp = bdPanZoom(host, wrap, `sheet-${bd.flowSheet}`, { dark: !bd.lightMode });
+    img.addEventListener("load", () => { if (vp.pending) vp.fit(); });
     return;
   }
   bdRenderFlowGraph(host);
@@ -1528,7 +1653,8 @@ if (!window.BD_STANDALONE) {
 
 /* ---------- 한/EN 전환 시 동적 화면 다시 그리기 ---------- */
 document.addEventListener("langchange", () => {
-  renderStatus();
+  renderStatus(); renderStats(); renderLegend();
+  if (plantBadge && plantBadge._el) plantBadge._el.querySelector(".pb-text").textContent = T("btn.insideBadge");
   document.querySelectorAll(".bd-popout").forEach(b => { b.textContent = T("bd.popout"); b.title = T("bd.popoutTip"); });
   document.querySelectorAll("#layer-list .ly-name").forEach(el => { el.textContent = TM(el.dataset.ko); });
   if (!kakaoMode && map) relabelLeafletControl();

@@ -238,3 +238,152 @@ html, body, #app { height: 100%; font-family: "Pretendard", "Malgun Gothic", san
 #rawdata-btn-host { margin: -6px 0 18px; }
 #rawdata-btn-host .rd-launch { width: 100%; justify-content: center; padding: 9px 10px; font-size: 13px; }
 #panel-layers h1 .h1-main { font-size: inherit; font-weight: inherit; color: inherit; }
+
+/* =====================================================================
+   2026-12 UI 업그레이드 — 상단 바·위성지도·밝은 패널·도면 뷰어 맞춤
+   (위 규칙을 덮어씀. 되돌리려면 이 블록만 지우면 됨)
+   ===================================================================== */
+html, body, #app { font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #0f172a; }
+#app { display: flex; flex-direction: column; height: 100%; }
+#main { flex: 1; display: flex; min-height: 0; }
+
+/* 상단 바 */
+#topbar { height: 64px; flex: none; display: flex; align-items: center; gap: 28px; padding: 0 20px;
+  background: #fff; border-bottom: 1px solid #e2e8f0; position: relative; z-index: 600; }
+.tb-title { display: flex; flex-direction: column; min-width: 0; }
+.tb-title h1 { font-size: 19px; font-weight: 800; letter-spacing: -.2px; color: #0f172a; white-space: nowrap; }
+.tb-sub { font-size: 12px; color: #64748b; white-space: nowrap; }
+#tb-stats { display: flex; gap: 22px; margin-left: auto; }
+.tb-stat { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.tb-stat b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tb-stat span { font-size: 11px; color: #64748b; margin-top: 3px; white-space: nowrap; }
+.tb-actions { display: flex; align-items: center; gap: 10px; }
+.tb-primary { border: 0; background: #1d4ed8; color: #fff; font: 700 14px/1 inherit; font-family: inherit;
+  padding: 11px 16px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.tb-primary:hover { background: #1e40af; }
+.tb-primary:focus-visible, .plant-badge:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+#topbar #rawdata-btn-host { margin: 0; }
+#topbar .rd-launch.inline { width: auto; padding: 10px 14px; font-size: 13px; background: #fff7ed;
+  color: #9a3412; border: 1px solid #fdba74; box-shadow: none; border-radius: 8px; }
+#topbar .rd-launch.inline:hover { background: #ffedd5; }
+#topbar .ax-lang-toggle { background: #f1f5f9; border-color: #cbd5e1; }
+#topbar .ax-lang-toggle button { color: #475569; }
+#topbar .ax-lang-toggle button.on { background: #1d4ed8; color: #fff; }
+@media (max-width: 1280px) { #tb-stats .tb-stat:nth-child(n+4) { display: none; } }
+@media (max-width: 1000px) { #tb-stats { display: none; } }
+
+/* 좌측 레이어 패널 (밝게) */
+#panel-layers { width: 210px; background: #fff; color: #0f172a; border-right: 1px solid #e2e8f0; padding: 18px 14px; }
+#panel-layers h2, #panel-ai h2 { color: #64748b; font-size: 12px; font-weight: 700; }
+.layer-item { font-size: 14px; padding: 8px 6px; }
+.layer-item:hover { background: #f1f5f9; }
+.layer-item .swatch { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(15,23,42,.15); }
+.layer-item input { accent-color: #1d4ed8; width: 15px; height: 15px; }
+#map-status { color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px; }
+
+/* 지도/관계도 탭 */
+#view-tabs { background: #fff; border-bottom: 1px solid #e2e8f0; height: 42px; padding: 0 12px; gap: 2px; }
+.view-tab { color: #64748b; font-size: 14px; font-weight: 600; padding: 11px 16px 10px; border-radius: 0;
+  border-bottom: 2px solid transparent; font-family: inherit; }
+.view-tab.active { background: transparent; color: #1d4ed8; border-bottom-color: #1d4ed8; }
+#map, #graph-view { top: 42px; }
+
+/* AI 패널 */
+#panel-ai { width: 340px; background: #f8fafc; border-left: 1px solid #e2e8f0; }
+.msg.bot { border-color: #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.msg.user { background: #1d4ed8; }
+#chat-input { border-color: #cbd5e1; font-family: inherit; }
+#chat-input:focus { outline: 2px solid #93c5fd; border-color: #1d4ed8; }
+#chat-form button { background: #1d4ed8; font-family: inherit; font-weight: 700; }
+
+/* Leaflet 컨트롤 */
+.leaflet-control-layers { border: 0 !important; border-radius: 10px !important;
+  box-shadow: 0 4px 16px rgba(15,23,42,.18) !important; font-family: inherit; }
+.leaflet-control-layers-expanded { padding: 10px 14px !important; font-size: 13px; }
+.leaflet-bar { border: 0 !important; box-shadow: 0 4px 16px rgba(15,23,42,.18) !important; border-radius: 10px !important; overflow: hidden; }
+.leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
+.leaflet-popup-content-wrapper { border-radius: 10px; font-family: inherit; }
+.leaflet-popup-content { font-size: 13px; margin: 12px 16px; }
+.kk-info-btn { background: #1d4ed8; border-color: #1d4ed8; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-family: inherit; }
+.kk-info-btn:hover { background: #1e40af; }
+
+/* 지도 범례 */
+.map-legend { background: rgba(255,255,255,.95); border-radius: 10px; padding: 10px 14px;
+  box-shadow: 0 4px 16px rgba(15,23,42,.18); font-size: 12.5px; line-height: 1.9; color: #0f172a; }
+.map-legend i { display: inline-block; margin-right: 8px; vertical-align: middle; }
+.map-legend .lg-line { width: 18px; height: 4px; border-radius: 2px; background: var(--c); }
+.map-legend .lg-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(15,23,42,.2); margin: 0 11px 0 4px; }
+.map-legend .lg-area { width: 16px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--c) 35%, transparent); border: 1.5px solid var(--c); }
+
+/* 설비동 배지 (지도 위) */
+.plant-badge-icon { background: none; border: 0; }
+.plant-badge { position: relative; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  background: #1d4ed8; color: #fff; border: 2px solid #fff; border-radius: 999px; padding: 8px 14px 8px 12px;
+  font: 700 13px/1 "Pretendard", system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgba(15,23,42,.35);
+  transform: translateX(-50%); }
+.plant-badge::after { content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  border: 7px solid transparent; border-top-color: #1d4ed8; border-bottom: 0; }
+.plant-badge:hover { background: #1e40af; }
+.pb-pulse { width: 9px; height: 9px; border-radius: 50%; background: #fde047; box-shadow: 0 0 0 0 rgba(253,224,71,.8);
+  animation: pbPulse 1.8s infinite; }
+@keyframes pbPulse { 70% { box-shadow: 0 0 0 9px rgba(253,224,71,0); } 100% { box-shadow: 0 0 0 0 rgba(253,224,71,0); } }
+@media (prefers-reduced-motion: reduce) { .pb-pulse { animation: none; } }
+
+/* ---------- 설비동 내부 상세 ---------- */
+#bd-panel { border-radius: 14px; border: 1px solid #cbd5e1; font-family: "Pretendard", system-ui, sans-serif; }
+#bd-head { background: #0f172a; border-bottom: 0; padding: 10px 16px; gap: 14px; }
+#bd-head h2 { color: #fff; font-size: 16px; font-weight: 800; }
+#bd-viewtabs { display: inline-flex; background: #1e293b; border-radius: 8px; padding: 3px; }
+#bd-viewtabs button { border: 0; background: transparent; color: #cbd5e1; border-radius: 6px !important;
+  padding: 6px 16px; font-weight: 700; font-family: inherit; }
+#bd-viewtabs button.on { background: #fff; color: #0f172a; }
+#bd-close { color: #cbd5e1; }
+#bd-close:hover { color: #fff; }
+#bd-head .bd-chip { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+#bd-head .ax-lang-toggle { background: #1e293b; }
+
+#bd-left { width: 260px; background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 12px; }
+#bd-floors { background: #e2e8f0; border-radius: 8px; padding: 3px; gap: 2px; }
+#bd-floors button { border: 0; background: transparent; font-weight: 700; color: #475569; font-family: inherit; padding: 6px 0; }
+#bd-floors button.on { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.12); }
+#bd-search { font-family: inherit; font-size: 13px; padding: 8px 10px; border-color: #cbd5e1; border-radius: 8px; }
+#bd-count { color: #64748b; font-size: 11.5px; }
+.bd-item { font-size: 13px; padding: 7px 8px; border-radius: 8px; }
+.bd-item:hover { background: #eef2ff; }
+.bd-item.on { background: #e0e7ff; outline: 0; box-shadow: inset 3px 0 0 #1d4ed8; }
+.bd-tag { color: #64748b; font-variant-numeric: tabular-nums; }
+
+#bd-view { background: #fff; }
+.bd-note { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding: 8px 12px;
+  background: #fff; border-bottom: 1px solid #e2e8f0; font-size: 12px; color: #475569; overflow: hidden; }
+.bd-note > * { flex: none; }
+.bd-seg { display: inline-flex; background: #f1f5f9; border-radius: 8px; padding: 3px; gap: 2px; }
+.bd-seg .bd-chip { border: 0; background: transparent; margin: 0; border-radius: 6px; padding: 5px 12px; font-weight: 700; color: #475569; }
+.bd-seg .bd-chip.on { background: #0f172a; color: #fff; }
+.bd-chip { font-family: inherit; font-size: 12px; padding: 5px 12px; border-color: #cbd5e1; border-radius: 999px; }
+.bd-chip.on { background: #0f172a; border-color: #0f172a; }
+.bd-note .bd-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #64748b; margin-left: 4px; }
+.bd-note a { color: #1d4ed8; font-weight: 600; }
+
+.bd-vp { background: #f1f5f9; }
+.bd-vp.dark { background: #0b0f14; }
+.bd-vp-tools { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.bd-vp-tools button { width: 38px; height: 38px; border: 0; border-radius: 10px; background: rgba(255,255,255,.95);
+  color: #0f172a; font: 700 18px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.bd-vp-tools button:hover { background: #fff; color: #1d4ed8; }
+.bd-real-img2.native-dark { background: transparent !important; }
+.bd-vp.dark .bd-real-img2.native-dark { background: transparent !important; }
+.bd-real-lbl { font-family: "Pretendard", system-ui, sans-serif; background: rgba(255,255,255,.95); color: #0f172a;
+  padding: 2px 6px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.bd-real-dot { border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+
+#bd-right { width: 310px; border-left: 1px solid #e2e8f0; background: #fff; }
+.bd-side-title { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: .04em; padding: 12px 14px 4px; }
+#bd-cy { border-bottom: 1px solid #f1f5f9; }
+#bd-card .asset-card { border-left: 3px solid #1d4ed8; border-radius: 10px; font-size: 12.5px; }
+.ac-suggest button { border-color: #c7d2fe; background: #eef2ff; color: #3730a3; border-radius: 999px; font-family: inherit; }
+.ac-suggest button:hover { background: #e0e7ff; }
+.asset-card { border-left-color: #1d4ed8; }
+#graph-view[hidden] { display: none !important; }
+.msg[data-i18n-html] { white-space: normal; }
+#chat-form button { flex: none; white-space: nowrap; }

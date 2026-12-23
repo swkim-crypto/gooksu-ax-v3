@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="page.title">국수 하수처리 GIS+AI</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <script src="https://unpkg.com/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
 <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
 <script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
@@ -15,10 +16,20 @@
 </head>
 <body>
 <div id="app">
+  <header id="topbar">
+    <div class="tb-title">
+      <h1 data-i18n="h.app">국수 하수처리</h1>
+      <span class="tb-sub" data-i18n="h.appSub">설계정보 GIS+AI</span>
+    </div>
+    <div id="tb-stats" aria-live="polite"></div>
+    <div class="tb-actions">
+      <button id="btn-interior" type="button" class="tb-primary" data-i18n="btn.insideTop">설비동 내부 보기</button>
+      <span id="rawdata-btn-host"></span>
+      <span id="lang-toggle"></span>
+    </div>
+  </header>
+  <div id="main">
   <aside id="panel-layers">
-    <div id="lang-toggle" class="top-tools"></div>
-    <h1><span data-i18n="h.app" class="h1-main">국수 하수처리</span><br><span data-i18n="h.appSub">설계정보 GIS+AI</span></h1>
-    <div id="rawdata-btn-host"></div>
     <h2 data-i18n="h.layers">레이어</h2>
     <div id="layer-list"></div>
     <div id="map-status"></div>
@@ -56,6 +67,7 @@
       <button type="submit" data-i18n="chat.send">질의</button>
     </form>
   </aside>
+  </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/static/app.js"></script>

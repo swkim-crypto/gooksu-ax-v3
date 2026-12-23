@@ -21,6 +21,8 @@ engine = GuksuEngine(
     extra_ttl=[os.path.join(_DATA, "abox_quantities.ttl")],
 )
 
+_BASE_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
 LAYERS = [
     {"id": "pipes", "name": "오수관로", "type": "line",
      "file": "pipes.geojson", "default": True},
@@ -48,6 +50,9 @@ def config():
         "kakao_js_key": os.environ.get("KAKAO_JS_KEY") or None,
         "llm_enabled": bool(os.environ.get("ANTHROPIC_API_KEY")),
         "triples": len(engine.g),
+        "drawings": len([f for f in os.listdir(os.path.join(_BASE_STATIC, "drawings"))
+                         if f.endswith(".svg") and not f.endswith("_print.svg")])
+                    if os.path.isdir(os.path.join(_BASE_STATIC, "drawings")) else 0,
         "site_center": {"lat": 37.5108, "lng": 127.3921},  # 국수 처리장
     })
 
